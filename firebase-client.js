@@ -8,7 +8,8 @@ import { validDate } from './calendar.js';
 
 const emulate = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === 'true';
 export async function connect() {
-  const config = emulate ? { projectId: 'demo-familyos', apiKey: 'demo-key' } :
+  const config = emulate ? { projectId: 'demo-familyos', apiKey: 'demo-key',
+    authDomain: 'demo-familyos.firebaseapp.com' } :
     await fetch('/__/firebase/init.json', { cache: 'no-store' }).then(response => {
       if (!response.ok) throw new Error('Firebase yapılandırması yüklenemedi.');
       return response.json();
