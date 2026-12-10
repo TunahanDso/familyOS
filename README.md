@@ -1,21 +1,33 @@
-# FamilyOS — v0.1.0
+# FamilyOS
 
-Privacy-first personal and shared planner (Turkish UI). PWA for iOS, Android and desktop. Personal plans are private by default. Each member chooses which items to share, can revoke an unused invite, and can leave the shared space without losing their own records. No monitoring, location tracking or read receipts.
+Türkçe kişisel ve ortak takvim. Google hesabıyla giriş yapılır. Yeni planlar kişisel alana kaydedilir. Ortak alana katılanlar yalnızca açıkça paylaşılan planları görebilir. Her planı kendi yazarı düzenler. Ortak alan kapatıldığında, kayıtlar yazarlarının takviminde kalır.
 
-## Deploy
-Cloudflare Dashboard → Workers & Pages → Create → Connect Git repository → familyOS/main. Root: /; build command: empty; deploy command: npx wrangler deploy. SQLite Durable Object binding is declared in wrangler.jsonc; no separate database or API key needed. Alternatively use npx wrangler login then npx wrangler deploy. Use HTTPS. Enable a workers.dev subdomain if prompted.
+Gün, hafta, ay ve görev görünümleri dersler, sınavlar, ödevler, görevler ve ortak planlar için kullanılabilir. Haftalık tekrarlar başlangıç ve bitiş tarihleri arasında gösterilir. Tekrarlanan plan silindiğinde veya düzenlendiğinde işlem tüm seriye uygulanır.
 
-## Use
-Create separate accounts. Save the generated 256-bit login key securely; do not share it. Use the same key on your own devices. The invite code is separate and single use, expires after 48 hours. The recipient creates their own account then voluntarily enters the code in Settings. Each item can be shared or private. A shared item remains editable only by its author. Leaving the space makes both members' items private again. API data is not cached offline; the app shell is. Polling sync while visible every 20 seconds. No account recovery if the login key is lost.
+## Yerel geliştirme ve test
 
-## Install
-Safari iOS: Share → Add to Home Screen. Android Chrome: menu → Install app or Add to Home Screen. Desktop Chrome/Edge: install icon or menu. Browser support and actual installation must be checked after deployment.
+Node.js 22.12 veya üzeri ve Firestore Emulator için JDK 21 gerekir.
 
-## Validation checklist
-- Create two accounts in different browser profiles; save keys securely.
-- Verify private items never appear in the other account. Pair via invite and verify only shared items are visible.
-- Test a third account, invite replay, owner-only editing, stale revision conflicts, leaving the space and sign-out.
-- Test mobile layout, week/month navigation, task completion, date/time validation, account key rotation, reload, and cross-device sync.
-- Production deployment and real device tests are pending. Recurring events, native push, full offline editing, account recovery and calendar import are not implemented in v0.1.
+1. `npm ci` ile bağımlılıkları kur.
+2. `.env.example` dosyasını `.env.local` olarak kopyala.
+3. Bir terminalde `npx firebase emulators:start --only auth,firestore --project demo-familyos` komutunu çalıştır.
+4. Başka bir terminalde `npm run dev` komutunu çalıştır.
+5. `npm test` takvim testlerini, `npm run test:rules` erişim kuralları testlerini çalıştırır. Kuralları test ederken aynı porttaki geliştirme emülatörünü durdur.
 
-No user records, real names, access tokens or deployment secrets are stored in this public repository.
+## Firebase Hosting
+
+Proje `familyos-6a0dc`, hedef [Firebase Hosting](https://familyos-6a0dc.web.app). Uygulama web yapılandırmasını Firebase Hosting'in `/__/firebase/init.json` adresinden alır. Firebase Console üzerinden web uygulaması kaydedilir ve Authentication bölümünde Google sağlayıcısı etkinleştirilir.
+
+`npx firebase login` ile oturum aç. `npm run build` sonrasında `npx firebase deploy --only firestore:rules,hosting --project familyos-6a0dc` ile yayınla. Bu kurulum Firebase Spark üzerinde statik Hosting, Authentication ve Firestore kullanır.
+
+## PWA kurulumu
+
+- **iOS Safari** · Paylaş → Ana Ekrana Ekle
+- **Android Chrome** · Menü → Uygulamayı yükle
+- **Windows Edge veya Chrome** · Adres çubuğundaki uygulama kurma simgesi veya tarayıcı menüsü
+
+Çevrimdışı önbellek uygulamanın arayüz dosyalarını içerir. Google oturumu ve takvim verileri bağlantı gerektirir.
+
+## Cloudflare geçişi
+
+Cloudflare Worker ve SQLite Durable Object, Firebase Authentication ve Firestore ile değiştirildi. Eski oturum anahtarları Cloudflare sürümüne aittir. Eski kurulumda kullanıcı verisi varsa her kullanıcı kendi hesabında **Planlarımı JSON indir** ile yedek alabilir. Mevcut SQLite kayıtlarının veya eski hesapların otomatik aktarımı bu sürümün parçası değildir.

@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function roomPath(code) {
+      return /databases/$(database)/documents/rooms/$(code);
+    }
+    function pointerPath(uid) {
+      return /databases/$(database)/documents/pointers/$(uid);
+    }
+    function partner(room) {
+      return request.auth.uid == room.owner || request.auth.uid == room.guest;
+    }
+    function activeMember(code) {
+      let room = get(roomPath(code)).data;
+      return signedIn() && room.status == 'active' && partner(room);
+    }
+    function available(uid) {
+      return !exists(pointerPath(uid))
+        || get(roomPath(get(pointerPath(uid)).data.code)).data.status == 'closed';
+    }
+    function pointsAfter(uid, code) {
+      return getAfter(pointerPath(uid)).data.code == code;
+    }
+    function validCode(code) {
+      return code is string && code.matches('^[a-f0-9]{64}$');
+    }
+
+    match /pointers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code']) && validCode(request.resource.data.code)
+        && available(uid)
+        && partner(getAfter(roomPath(request.resource.data.code)).data)
+        && getAfter(roomPath(request.resource.data.code)).data.status in ['pending', 'active'];
+    }
+
+    match /rooms/{code} {
+      allow get: if signedIn() && (partner(resource.data)
+        || (resource.data.status == 'pending' && request.time < resource.data.expires));
+      allow create: if signedIn() && validCode(code)
+        && request.resource.data.keys().hasOnly(['owner', 'guest', 'status', 'expires'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.guest == ''
+        && request.resource.data.status == 'pending'
+        && request.resource.data.expires is timestamp
+        && request.resource.data.expires > request.time
+        && request.resource.data.expires <= request.time + duration.value(48, 'h')
+        && available(request.auth.uid) && pointsAfter(request.auth.uid, code);
+      allow update: if signedIn() && (
+        (resource.data.status == 'pending' && request.time < resource.data.expires
+          && request.auth.uid != resource.data.owner && available(request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guest', 'status'])
+          && request.resource.data.guest == request.auth.uid
+          && request.resource.data.status == 'active'
+          && pointsAfter(request.auth.uid, code) && pointsAfter(resource.data.owner, code))
+        || (resource.data.status in ['pending', 'active'] && partner(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'closed')
+      );
+    }
+
+    function validItem(item) {
+      return item.keys().hasOnly(['uid','room','title','day','start','end','kind','priority',
+        'notes','done','rev','repeat','until'])
+        && item.uid == request.auth.uid && item.title is string
+        && item.title.size() > 0 && item.title.size() <= 160
+        && item.notes is string && item.notes.size() <= 3000
+        && validDay(item.day) && validTime(item.start) && validTime(item.end)
+        && (item.end == '' || (item.start != '' && item.end > item.start))
+        && item.kind in ['ders','sinav','odev','gorev','kisisel','ortak','dinlenme']
+        && item.priority in ['normal','high','low'] && item.done is bool
+        && (item.room == null || (validCode(item.room) && activeMember(item.room)))
+        && item.rev is int
+        && ((item.repeat == 'none' && item.until == '')
+          || (item.repeat == 'weekly' && validDay(item.until) && item.until >= item.day));
+    }
+    function validDay(value) {
+      return value is string && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function validTime(value) {
+      return value is string && (value == '' || value.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'));
+    }
+
+    match /items/{itemId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid
+        || (resource.data.room != null && activeMember(resource.data.room)));
+      allow create: if signedIn() && validItem(request.resource.data) && request.resource.data.rev == 1;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && validItem(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
