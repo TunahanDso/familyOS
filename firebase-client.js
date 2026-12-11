@@ -1,33 +1,56 @@
-import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { initializeApp } from "firebase/app";
 import {
-  collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer,
-  getFirestore, query, runTransaction, Timestamp, where
-} from 'firebase/firestore';
-import { validDate } from './calendar.js';
+  connectAuthEmulator,
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+} from "firebase/auth";
+import {
+  setDoc,
+  collection,
+  connectFirestoreEmulator,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  getFirestore,
+  query,
+  runTransaction,
+  Timestamp,
+  where,
+} from "firebase/firestore";
+import { validDate } from "./calendar.js";
 
-const emulate = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === 'true';
+const emulate =
+  import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === "true";
 export async function connect() {
-  const config = emulate ? { projectId: 'demo-familyos', apiKey: 'demo-key',
-    authDomain: 'demo-familyos.firebaseapp.com' } :
-    await fetch('/__/firebase/init.json', { cache: 'no-store' }).then(response => {
-      if (!response.ok) throw new Error('Firebase yapılandırması yüklenemedi.');
-      return response.json();
-    });
+  const config = emulate
+    ? {
+        projectId: "demo-familyos",
+        apiKey: "demo-key",
+        authDomain: "demo-familyos.firebaseapp.com",
+      }
+    : await fetch("/__/firebase/init.json", { cache: "no-store" }).then(
+        (response) => {
+          if (!response.ok)
+            throw new Error("Firebase yapılandırması yüklenemedi.");
+          return response.json();
+        },
+      );
   const app = initializeApp(config);
   auth = getAuth(app);
   db = getFirestore(app);
   if (emulate) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099');
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    connectAuthEmulator(auth, "http://127.0.0.1:9099");
+    connectFirestoreEmulator(db, "127.0.0.1", 18371);
   }
   return auth;
 }
 
 let auth, db;
-const pointer = uid => doc(db, 'pointers', uid);
-const roomRef = code => doc(db, 'rooms', code);
-const items = () => collection(db, 'items');
+const pointer = (uid) => doc(db, "pointers", uid);
+const roomRef = (code) => doc(db, "rooms", code);
+const items = () => collection(db, "items");
 
 async function membership(uid, read) {
   const link = await read(pointer(uid));
@@ -49,77 +72,114 @@ export async function loadState() {
   if (!user) return null;
   const { uid, displayName } = user;
   const room = await membership(uid, getDocFromServer);
-  const active = room?.status === 'active' ? room.ref.id : null;
-  const own = getDocsFromServer(query(items(), where('uid', '==', uid)));
-  const shared = active && getDocsFromServer(query(items(), where('room', '==', active)));
-  const [privateResult, sharedResult] = await Promise.all([own, shared]);
+  const active = room?.status === "active" ? room.ref.id : null;
+  const own = getDocsFromServer(query(items(), where("uid", "==", uid)));
+  const shared =
+    active && getDocsFromServer(query(items(), where("room", "==", active)));
+  const [privateResult, sharedResult, profile] = await Promise.all([
+    own,
+    shared,
+    getDocFromServer(doc(db, "profiles", uid)),
+  ]);
   const plans = new Map();
-  for (const snapshot of [...privateResult.docs, ...(sharedResult?.docs ?? [])]) {
+  for (const snapshot of [
+    ...privateResult.docs,
+    ...(sharedResult?.docs ?? []),
+  ]) {
     const item = snapshot.data();
     plans.set(snapshot.id, {
-      ...item, id: snapshot.id, room: active && item.room === active ? active : null
+      ...item,
+      id: snapshot.id,
+      room: active && item.room === active ? active : null,
     });
   }
-  return { user: { id: uid, name: displayName || 'Planlayıcı', paired: Boolean(active), room: active,
-    pending: room?.status === 'pending' }, items: [...plans.values()] };
+  return {
+    user: {
+      id: uid,
+      name: displayName || "Planlayıcı",
+      ...profile.data(),
+      paired: Boolean(active),
+      room: active,
+      pending: room?.status === "pending",
+    },
+    items: [...plans.values()],
+  };
 }
 
 export function createInvite() {
   const uid = auth.currentUser.uid;
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(32)),
-    byte => byte.toString(16).padStart(2, '0')).join('');
-  return runTransaction(db, async tx => {
-    const current = await membership(uid, ref => tx.get(ref));
-    if (current?.status === 'active') throw new Error('Zaten bir ortak alanın var.');
-    if (current?.status === 'pending') throw new Error('Önce mevcut daveti iptal et.');
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return runTransaction(db, async (tx) => {
+    const current = await membership(uid, (ref) => tx.get(ref));
+    if (current?.status === "active")
+      throw new Error("Zaten bir ortak alanın var.");
+    if (current?.status === "pending")
+      throw new Error("Önce mevcut daveti iptal et.");
     tx.set(pointer(uid), { code });
-    tx.set(roomRef(code), { owner: uid, guest: '', status: 'pending',
-      expires: Timestamp.fromMillis(Date.now() + (48 * 60 - 1) * 60000) });
+    tx.set(roomRef(code), {
+      owner: uid,
+      guest: "",
+      status: "pending",
+      expires: Timestamp.fromMillis(Date.now() + (48 * 60 - 1) * 60000),
+    });
     return code;
   });
 }
 
 export function joinRoom(code) {
-  if (!/^[a-f0-9]{64}$/.test(code)) throw new Error('Davet kodunu kontrol et.');
+  if (!/^[a-f0-9]{64}$/.test(code)) throw new Error("Davet kodunu kontrol et.");
   const uid = auth.currentUser.uid;
-  return runTransaction(db, async tx => {
+  return runTransaction(db, async (tx) => {
     const ref = roomRef(code);
     const snapshot = await tx.get(ref);
     const room = snapshot.data();
-    if (!room || room.status !== 'pending' || room.owner === uid) {
-      throw new Error('Bu davet kullanılamıyor.');
+    if (!room || room.status !== "pending" || room.owner === uid) {
+      throw new Error("Bu davet kullanılamıyor.");
     }
     tx.set(pointer(uid), { code });
-    tx.update(ref, { guest: uid, status: 'active' });
+    tx.update(ref, { guest: uid, status: "active" });
   });
 }
 
 export function closeRoom(status) {
   const uid = auth.currentUser.uid;
-  return runTransaction(db, async tx => {
-    const room = await membership(uid, ref => tx.get(ref));
-    if (room?.status === status) tx.update(room.ref, { status: 'closed' });
+  return runTransaction(db, async (tx) => {
+    const room = await membership(uid, (ref) => tx.get(ref));
+    if (room?.status === status) tx.update(room.ref, { status: "closed" });
   });
 }
 
 export function saveItem(values, previous, room) {
   const { uid } = auth.currentUser;
   const title = values.title.trim();
-  if (!title || !validDate(values.day) ||
-      (values.end && (!values.start || values.end <= values.start)) ||
-      (values.repeat === 'weekly' && (!validDate(values.until) || values.until < values.day))) {
-    throw new Error('Başlığı, tarihi ve saatleri kontrol et.');
+  if (
+    !title ||
+    !validDate(values.day) ||
+    (values.end && (!values.start || values.end <= values.start)) ||
+    (values.repeat === "weekly" &&
+      (!validDate(values.until) || values.until < values.day))
+  ) {
+    throw new Error("Başlığı, tarihi ve saatleri kontrol et.");
   }
   const ref = previous ? doc(items(), previous.id) : doc(items());
-  return runTransaction(db, async tx => {
+  return runTransaction(db, async (tx) => {
     if (previous) await checkRevision(tx, ref, previous);
-    tx.set(ref, { ...values, uid, room, title, notes: values.notes.trim(),
-      until: values.repeat === 'weekly' ? values.until : '', rev: (previous?.rev ?? 0) + 1 });
+    tx.set(ref, {
+      ...values,
+      uid,
+      room,
+      title,
+      notes: values.notes.trim(),
+      until: values.repeat === "weekly" ? values.until : "",
+      rev: (previous?.rev ?? 0) + 1,
+    });
   });
 }
 
 export function deleteItem(previous) {
-  return runTransaction(db, async tx => {
+  return runTransaction(db, async (tx) => {
     const ref = doc(items(), previous.id);
     await checkRevision(tx, ref, previous);
     tx.delete(ref);
@@ -129,8 +189,22 @@ export function deleteItem(previous) {
 async function checkRevision(tx, ref, previous) {
   const snapshot = await tx.get(ref);
   if (snapshot.data()?.rev !== previous.rev) {
-    const error = new Error('Plan başka bir cihazda değişti. Planı yeniden aç.');
+    const error = new Error(
+      "Plan başka bir cihazda değişti. Planı yeniden aç.",
+    );
     error.status = 409;
     throw error;
   }
+}
+
+export function database() {
+  return db;
+}
+
+export function saveProfile({ name, partner, since }) {
+  return setDoc(doc(db, "profiles", auth.currentUser.uid), {
+    name,
+    partner,
+    since,
+  });
 }

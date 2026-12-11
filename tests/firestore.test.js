@@ -69,3 +69,27 @@ test('invites are atomic and single use, and closing a room revokes shared reads
   await assertSucceeds(getDoc(shared(owner)));
   await assertSucceeds(updateDoc(shared(owner), { room: null, rev: 2 }));
 });
+
+test('private profiles and photos remain isolated, including after revoking membership', async () => {
+  const owner=dbFor('photo-owner'), guest=dbFor('photo-guest'), stranger=dbFor('other');
+  const room='b'.repeat(64);
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'rooms',room),{owner:'photo-owner',guest:'photo-guest',status:'active'});
+  });
+  const profile=db=>doc(db,'profiles/photo-owner');
+  const memory=db=>doc(db,'memories/picture');
+  await assertSucceeds(setDoc(profile(owner),{name:'A',partner:'B',since:''}));
+  await assertFails(getDoc(profile(guest)));
+  const photo={uid:'photo-owner',room:null,album:'Anılar',image:'data:image/jpeg;base64,/9j/AAAA',created:Timestamp.now()};
+  await assertSucceeds(setDoc(memory(owner),photo));
+  await assertFails(getDoc(memory(guest)));
+  await assertFails(getDoc(memory(env.unauthenticatedContext().firestore())));
+  await assertSucceeds(updateDoc(memory(owner),{room}));
+  await assertSucceeds(getDoc(memory(guest)));
+  await assertFails(getDoc(memory(stranger)));
+  await assertFails(updateDoc(memory(guest),{album:'Diğer'}));
+  await assertSucceeds(updateDoc(doc(owner,'rooms',room),{status:'closed'}));
+  await assertFails(getDoc(memory(guest)));
+  await assertSucceeds(getDoc(memory(owner)));
+});
+

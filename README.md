@@ -31,3 +31,11 @@ Proje `familyos-6a0dc`, hedef [Firebase Hosting](https://familyos-6a0dc.web.app)
 ## Cloudflare geçişi
 
 Cloudflare Worker ve SQLite Durable Object, Firebase Authentication ve Firestore ile değiştirildi. Eski oturum anahtarları Cloudflare sürümüne aittir. Eski kurulumda kullanıcı verisi varsa her kullanıcı kendi hesabında **Planlarımı JSON indir** ile yedek alabilir. Mevcut SQLite kayıtlarının veya eski hesapların otomatik aktarımı bu sürümün parçası değildir.
+
+## Yaşam alanları
+
+Ana sayfa kişisel ve ortak planları, dersleri, önemli günleri ve son anıları gösterir. Akademi, Kariyer ve Etkinlikler sekmelerindeki ekleme düğmeleri ilgili kategoriyi seçer. Ders başlığına göre detay listesi açılır. Aile bölümünden isimleri ve ilişkinin başlangıç tarihini düzenleyebilirsiniz.
+
+Anılar bölümünde JPEG olarak küçültülen fotoğraflar Firestore'da sahibine özel tutulur. Fotoğrafı açarak etkin ortak alanla paylaşabilirsiniz. Üretim paketine fotoğraf eklenmez. Açık uygulamada süreli hatırlatıcılar çalışır. Kapalı uygulamada hatırlatılmak için kayıt ayrıntılarından ICS dosyasını cihaz takvimine aktarabilirsiniz. Hatırlatıcının çalışması cihazdaki takvim ve bildirim izinlerine bağlıdır.
+
+Yerel kontrol için `npm run lint`, `npm test`, `npm run test:rules` ve `npm run build` komutlarını kullanın. Mevcut JavaScript modülleri korunmuştur.

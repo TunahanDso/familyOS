@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test tests/calendar.test.js",
-    "test:rules": "firebase emulators:exec --project demo-familyos --only firestore \"node --test tests/firestore.test.js\""
+    "test:rules": "firebase emulators:exec --project demo-familyos --only firestore \"node --test tests/firestore.test.js\"",
+    "lint": "node --check app.js && node --check life.js && node --check photos.js && node --check firebase-client.js"
   },
   "repository": {
     "type": "git",

@@ -64,13 +64,16 @@ service cloud.firestore {
 
     function validItem(item) {
       return item.keys().hasOnly(['uid','room','title','day','start','end','kind','priority',
-        'notes','done','rev','repeat','until'])
+        'notes','done','rev','repeat','until','stage','course','remind'])
+        && item.get('course','') is string && item.get('course','').size() <= 100
+        && item.get('stage','Planlandı') in ['Planlandı','Başladı','Devam ediyor','Tamamlandı','Gecikti']
+        && item.get('remind','') in ['','15','60','1440']
         && item.uid == request.auth.uid && item.title is string
         && item.title.size() > 0 && item.title.size() <= 160
         && item.notes is string && item.notes.size() <= 3000
         && validDay(item.day) && validTime(item.start) && validTime(item.end)
         && (item.end == '' || (item.start != '' && item.end > item.start))
-        && item.kind in ['ders','sinav','odev','gorev','kisisel','ortak','dinlenme']
+        && item.kind in ['ders','sinav','odev','gorev','kisisel','ortak','dinlenme','proje','freelance','basvuru','gorusme','cv','konser','film','gezi','yarisma','hackathon','aile','ozelgun']
         && item.priority in ['normal','high','low'] && item.done is bool
         && (item.room == null || (validCode(item.room) && activeMember(item.room)))
         && item.rev is int
@@ -84,6 +87,29 @@ service cloud.firestore {
       return value is string && (value == '' || value.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'));
     }
 
+    match /profiles/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create,update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','partner','since'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.partner is string && request.resource.data.partner.size() <= 60
+        && (request.resource.data.since == '' || validDay(request.resource.data.since));
+    }
+    match /memories/{id} {
+      function validPhoto() {
+        let p = request.resource.data;
+        return p.keys().hasOnly(['uid','room','image','album','created'])
+          && p.uid == request.auth.uid && p.album is string && p.album.size() <= 60
+          && p.image is string && p.image.size() <= 650000
+          && p.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+          && p.created is timestamp && (p.room == null || activeMember(p.room));
+      }
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || (resource.data.room != null && activeMember(resource.data.room)));
+      allow create: if signedIn() && validPhoto();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && validPhoto()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['room','album']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
     match /items/{itemId} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid
         || (resource.data.room != null && activeMember(resource.data.room)));
