@@ -158,6 +158,7 @@ function day(d, compact = false) {
   return a;
 }
 function render() {
+  $("ideas").hidden=view!=="home" && view!=="events";
   if (!state) return;
   const u = state.user,
     today = dateKey(new Date());
@@ -482,6 +483,7 @@ let photos = [],
   stopPhotos = null,
   selectedPhoto = null,
   slide = 0;
+let paused=false;
 const sent = new Set();
 function clearPhotos() {
   stopPhotos?.();
@@ -489,6 +491,7 @@ function clearPhotos() {
   photoKey = "";
   photos = [];
   selectedPhoto = null;
+  slide=0;$("memoryHero").hidden=true;$("slideImage").removeAttribute("src");delete $("slideImage").dataset.photo;
   sent.clear();
   $("backdrop").style.backgroundImage = "none";
   $("largePhoto").removeAttribute("src");
@@ -519,12 +522,15 @@ function syncPhotos() {
 }
 function paintSlide() {
   const p = photos[slide % photos.length];
-  const bg = $("backdrop");
-  if (bg.dataset.photo === (p?.id || "")) return;
-  bg.dataset.photo = p?.id || "";
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-    bg.animate([{ opacity: 0 }, { opacity: 0.17 }], { duration: 900 });
-  bg.style.backgroundImage = p ? 'url("' + p.image + '")' : "none";
+  $("memoryHero").hidden=!p;
+  if(!p) return;
+  const image=$("slideImage");
+  if(image.dataset.photo===p.id)return;
+  image.dataset.photo=p.id;image.src=p.image;image.alt=p.album+" albümünden fotoğraf";
+  $("slideCaption").textContent=p.album+"  ·  "+(slide%photos.length+1)+" / "+photos.length;
+  $("backdrop").style.backgroundImage='url("'+p.image+'")';
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)image.animate([{opacity:.75},{opacity:1}],{duration:450});
+
 }
 function showPhoto(p) {
   selectedPhoto = p;
@@ -554,6 +560,30 @@ function upload() {
   f.elements.shared.disabled = !state.user.paired;
   $("photoError").textContent = "";
   $("uploadDialog").showModal();
+}
+function setupAppearance(){
+  const root=document.documentElement,palette=$("palette"),night=$("night");
+  const saved=localStorage.getItem("palette");
+  palette.value=["lake","forest","sunset","orbit"].includes(saved)?saved:"lake";
+  night.checked=(localStorage.getItem("appearance")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark";
+  const apply=()=>{root.dataset.palette=palette.value;root.dataset.theme=night.checked?"dark":"light";document.querySelector('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue("--bg").trim()};
+  apply();palette.onchange=()=>{localStorage.setItem("palette",palette.value);apply()};night.onchange=()=>{localStorage.setItem("appearance",night.checked?"dark":"light");apply()};
+  $("theme").onclick=()=>$("appearance").showModal();
+}
+function setupIdeas(){
+  const ideas=[
+    ["🚣","Kürek antrenmanı","ortak","Suya çıkış noktası ve antrenman hedefi:"],
+    ["⛺","Kamp kaçamağı","gezi","Kamp yeri, ekipman ve dönüş planı:"],
+    ["👟","Birlikte koşu","ortak","Başlangıç noktası, mesafe ve tempo:"],
+    ["🎬","Film gecesi","film","Film listemiz ve atıştırmalıklar:"],
+    ["🌲","Doğa yürüyüşü","gezi","Parkur, buluşma noktası ve su molası:"],
+    ["⚙️","Mekatronik atölyesi","proje","Prototip hedefi, parçalar ve test adımları:"]
+  ];
+  for(const [icon,title,kind,notes] of ideas){
+    const b=el("button","idea",icon+"  "+title);
+    b.onclick=()=>{edit(dateKey(new Date()));const f=$("editForm").elements;f.title.value=title;f.kind.value=kind;f.notes.value=notes;if(kind==="proje")f.course.value="Mekatronik";f.day.focus()};
+    $("ideaButtons").append(b);
+  }
 }
 function initLife() {
   const theme = $("theme");
@@ -586,15 +616,12 @@ function initLife() {
     };
     $("modules").append(b);
   }
-  const skin =
-    localStorage.getItem("appearance") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  document.documentElement.dataset.theme = skin;
-  $("theme").onclick = () => {
-    const root = document.documentElement;
-    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-    localStorage.setItem("appearance", root.dataset.theme);
-  };
+  setupAppearance();
+  setupIdeas();
+  $("openSlide").onclick = () => {const photo=photos[slide % photos.length]; if(photo) showPhoto(photo)};
+  $("slidePrev").onclick = () => {slide=(slide+photos.length-1)%photos.length;paintSlide()};
+  $("slideNext").onclick = () => {slide=(slide+1)%photos.length;paintSlide()};
+  $("slidePause").onclick = () => {paused=!paused; $("slidePause").textContent=paused?"▶":"Ⅱ";$("slidePause").setAttribute("aria-label",paused?"Slaytı oynat":"Slaytı duraklat")};
   $("sharePhoto").onclick = () =>
     handle(async () => {
       await setPhotoRoom(
@@ -627,6 +654,7 @@ function initLife() {
       !document.hidden &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
+      if(paused || document.querySelector("dialog[open]"))return;
       slide++;
       paintSlide();
     }

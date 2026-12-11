@@ -267,3 +267,16 @@ summary {
     box-shadow: none;
   }
 }
+:root[data-palette]{--tone:194;--bg:hsl(var(--tone) 36% 94%);--white:hsl(var(--tone) 36% 99%);--ink:hsl(var(--tone) 45% 15%);--muted:hsl(var(--tone) 18% 34%);--line:hsl(var(--tone) 25% 81%);--accent:hsl(var(--tone) 54% 32%);--button:hsl(var(--tone) 53% 30%);--spark:#e6ab65}
+:root[data-palette=forest]{--tone:153;--spark:#d4bf72}
+:root[data-palette=sunset]{--tone:12;--spark:#dfa68d}
+:root[data-palette=orbit]{--tone:255;--spark:#c0a1ee}
+:root[data-theme=dark][data-palette]{--bg:hsl(var(--tone) 34% 11%);--white:hsl(var(--tone) 29% 17%);--ink:hsl(var(--tone) 26% 95%);--muted:hsl(var(--tone) 21% 78%);--line:hsl(var(--tone) 22% 32%);--accent:hsl(var(--tone) 50% 74%);--button:hsl(var(--tone) 44% 34%)}
+.primary,.active,.selected,.module.active{background:var(--button);border-color:var(--button);color:white}.module.active{box-shadow:inset 3px 0 var(--spark)}.intro{background:linear-gradient(115deg,var(--white),color-mix(in srgb,var(--white) 80%,var(--spark)))}dialog::backdrop{background:#121b2280}#appearance label{margin-block:14px}
+#backdrop{opacity:.32}#memoryHero{border-radius:24px;overflow:hidden;margin-bottom:16px;background:var(--bg);box-shadow:0 6px 24px #12202c18}
+#openSlide{display:block;width:100%;padding:0;border:0;border-radius:0;background:color-mix(in srgb,var(--bg) 75%,var(--line));cursor:zoom-in}
+#slideImage{display:block;width:100%;height:clamp(230px,36vh,420px);object-fit:contain;opacity:1}
+.slideBar{display:flex;align-items:center;gap:4px;padding:4px 12px;background:var(--white)}.slideBar span{margin-right:auto;color:var(--muted);font-size:.9rem}.slideBar button{min-width:44px;background:transparent;border:0;font-size:1.15rem}
+#ideas{margin:18px 0}#ideas h2{margin-bottom:10px}#ideaButtons{display:flex;gap:7px;flex-wrap:wrap}.idea{border-radius:24px;background:var(--white);font-weight:550}
+@media(prefers-reduced-motion:no-preference){.idea:hover{transform:translateY(-2px)}.idea{transition:transform .18s ease}.idea:active{transform:scale(.96)}dialog[open]{animation:unfold .22s ease-out}.module.active{animation:settle .28s ease-out}@keyframes unfold{from{transform:translateY(9px);opacity:.6}to{transform:none;opacity:1}}@keyframes settle{50%{transform:translateX(3px)}}}
+@media(max-width:700px){#slideImage{height:clamp(200px,32vh,300px)}#ideaButtons{flex-wrap:nowrap;overflow:auto;padding:4px 0}.idea{flex:none}}

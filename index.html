@@ -20,7 +20,7 @@
         <img class="mark" src="/icon.svg" alt="" width="44" height="44" />
         <div><strong>FamilyOS</strong></div>
       </div>
-      <button id="theme" aria-label="Temayı değiştir">◐</button
+      <button id="theme" aria-label="Temayı değiştir">◐ Tema</button
       ><button id="settingsBtn" hidden>Ayarlar</button>
     </header>
     <div id="backdrop" aria-hidden="true"></div>
@@ -47,7 +47,10 @@
           <button id="pairBtn">Ortak alan</button>
         </aside>
         <div class="workspace">
-          <div class="intro">
+          <section id="memoryHero" hidden aria-label="Albüm slayt gösterisi">
+            <button id="openSlide" type="button" aria-label="Fotoğrafı büyüt"><img id="slideImage" alt="Albümdeki anı"></button>
+            <div class="slideBar"><span id="slideCaption"></span><button id="slidePrev" aria-label="Önceki fotoğraf">‹</button><button id="slidePause" aria-label="Slaytı duraklat">Ⅱ</button><button id="slideNext" aria-label="Sonraki fotoğraf">›</button></div>
+          </section><div class="intro">
             <div>
               <p class="eyebrow" id="greeting"></p>
               <h1 id="heading">Bugün</h1>
@@ -55,7 +58,7 @@
             </div>
             <button id="add" class="primary">+ Yeni plan</button>
           </div>
-          <div class="stats">
+          <section id="ideas"><h2>Birlikte ne yapalım?</h2><div id="ideaButtons"></div></section><div class="stats">
             <article>
               <small>Bugünkü planlar</small><strong id="statToday">0</strong>
             </article>
@@ -140,7 +143,7 @@
         <p id="photoError" role="alert"></p>
       </form>
     </dialog>
-    <dialog id="editor">
+    <dialog id="appearance"><div class="dialogHead"><h2>Görünüm</h2><button data-close="appearance">Kapat</button></div><label>Renk paleti<select id="palette"><option value="lake">Göl kıyısı</option><option value="forest">Çam ormanı</option><option value="sunset">Gün batımı</option><option value="orbit">Gece sineması</option></select></label><label class="check"><input type="checkbox" id="night"> Koyu görünüm</label></dialog><dialog id="editor">
       <form id="editForm">
         <div class="dialogHead">
           <h2 id="editTitle">Yeni plan</h2>
