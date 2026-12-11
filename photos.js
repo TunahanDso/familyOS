@@ -18,7 +18,7 @@ export function watchPhotos(user, change, error) {
       (snap) => {
         buckets.set(
           key,
-          snap.docs.map((d) => ({ ...d.data(), id: d.id })),
+          snap.docs.map((d) => { const photo=d.data(); return { ...photo, album:photo.album==="Aile"?"Birlikte":photo.album, id:d.id }; }),
         );
         change(
           [

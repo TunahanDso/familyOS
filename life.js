@@ -6,7 +6,7 @@ export const sections = {
   events: "Etkinlikler",
   gallery: "Anılar",
   alerts: "Bildirimler",
-  profile: "Aile",
+  profile: "Biz",
 };
 export const groups = {
   academic: ["ders", "sinav", "odev", "proje"],
@@ -33,10 +33,10 @@ export const extra = {
   gezi: "Gezi",
   yarisma: "Yarışma",
   hackathon: "Hackathon",
-  aile: "Aile etkinliği",
+  aile: "İkimize özel",
   ozelgun: "Özel gün",
 };
-export const albums = ["Anılar", "Birlikte", "Etkinlikler", "Aile", "Kişisel"];
+export const albums = ["Anılar", "Birlikte", "Etkinlikler", "Kişisel"];
 const node = (tag, text, cls) =>
   Object.assign(document.createElement(tag), {
     textContent: text || "",
@@ -270,7 +270,7 @@ export function renderLife({
         : "Diğer kişiyi davet ederek ortak takvimi açabilirsin.",
     ),
   );
-  const b = node("button", "Aile ayarları");
+  const b = node("button", "Birlikte kullanım ayarları");
   b.onclick = settings;
   family.append(b);
 }

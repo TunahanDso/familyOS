@@ -1,4 +1,4 @@
-# FamilyOS
+# İkimiz
 
 Türkçe kişisel ve ortak takvim. Google hesabıyla giriş yapılır. Yeni planlar kişisel alana kaydedilir. Ortak alana katılanlar yalnızca açıkça paylaşılan planları görebilir. Her planı kendi yazarı düzenler. Ortak alan kapatıldığında, kayıtlar yazarlarının takviminde kalır.
 
@@ -34,7 +34,7 @@ Cloudflare Worker ve SQLite Durable Object, Firebase Authentication ve Firestore
 
 ## Yaşam alanları
 
-Ana sayfa kişisel ve ortak planları, dersleri, önemli günleri ve son anıları gösterir. Akademi, Kariyer ve Etkinlikler sekmelerindeki ekleme düğmeleri ilgili kategoriyi seçer. Ders başlığına göre detay listesi açılır. Aile bölümünden isimleri ve ilişkinin başlangıç tarihini düzenleyebilirsiniz.
+Ana sayfa kişisel ve ortak planları, dersleri, önemli günleri ve son anıları gösterir. Akademi, Kariyer ve Etkinlikler sekmelerindeki ekleme düğmeleri ilgili kategoriyi seçer. Ders başlığına göre detay listesi açılır. Biz bölümünden isimleri ve ilişkinin başlangıç tarihini düzenleyebilirsiniz.
 
 Anılar bölümünde JPEG olarak küçültülen fotoğraflar Firestore'da sahibine özel tutulur. Fotoğrafı açarak etkin ortak alanla paylaşabilirsiniz. Üretim paketine fotoğraf eklenmez. Açık uygulamada süreli hatırlatıcılar çalışır. Kapalı uygulamada hatırlatılmak için kayıt ayrıntılarından ICS dosyasını cihaz takvimine aktarabilirsiniz. Hatırlatıcının çalışması cihazdaki takvim ve bildirim izinlerine bağlıdır.
 
