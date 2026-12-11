@@ -23,7 +23,7 @@
       <button id="theme" aria-label="Temayı değiştir">◐ Tema</button
       ><button id="settingsBtn" hidden>Ayarlar</button>
     </header>
-    <div id="backdrop" aria-hidden="true"></div>
+    
     <main>
       <section id="auth" class="auth panel">
         <h1>Kişisel ve ortak takvim</h1>
@@ -57,18 +57,6 @@
               <p id="subtitle"></p>
             </div>
             <button id="add" class="primary">+ Yeni plan</button>
-          </div>
-          <section id="ideas"><h2>Birlikte ne yapalım?</h2><div id="ideaButtons"></div></section><div class="stats">
-            <article>
-              <small>Bugünkü planlar</small><strong id="statToday">0</strong>
-            </article>
-            <article>
-              <small>Açık görevlerim</small><strong id="statTasks">0</strong>
-            </article>
-            <article>
-              <small>Paylaşılan kayıtlar</small
-              ><strong id="statShared">0</strong>
-            </article>
           </div>
           <div class="searchbar">
             <input
@@ -149,7 +137,7 @@
           <h2 id="editTitle">Yeni plan</h2>
           <button type="button" data-close="editor">Kapat</button>
         </div>
-        <label>Başlık<input name="title" required maxlength="160" /></label>
+        <label>Planın adı<input name="title" required maxlength="160" /></label>
         <div class="twocol">
           <label>Tarih<input type="date" name="day" required /></label
           ><label
@@ -164,6 +152,7 @@
             </select></label
           >
         </div>
+        <label>Kendi etiketin (isteğe bağlı)<input name="activity" list="activityTypes" maxlength="60"></label><datalist id="activityTypes"></datalist>
         <div class="twocol">
           <label>Başlangıç<input type="time" name="start" /></label
           ><label>Bitiş<input type="time" name="end" /></label>

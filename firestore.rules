@@ -64,7 +64,8 @@ service cloud.firestore {
 
     function validItem(item) {
       return item.keys().hasOnly(['uid','room','title','day','start','end','kind','priority',
-        'notes','done','rev','repeat','until','stage','course','remind'])
+        'notes','done','rev','repeat','until','stage','course','remind','activity'])
+        && item.get('activity','') is string && item.get('activity','').size() <= 60
         && item.get('course','') is string && item.get('course','').size() <= 100
         && item.get('stage','Planlandı') in ['Planlandı','Başladı','Devam ediyor','Tamamlandı','Gecikti']
         && item.get('remind','') in ['','15','60','1440']

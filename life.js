@@ -107,90 +107,26 @@ export function renderLife({
       box.append(node("p", "Bu albümde henüz fotoğraf yok.", "muted"));
   }
   if (view === "home") {
-    list(
-      user.name,
-      soon.filter((p) => p.uid === user.id).slice(0, 2),
-      "Takviminde yaklaşan plan yok.",
-    );
-    list(
-      user.partner || "Birlikte",
-      soon.filter((p) => p.uid !== user.id).slice(0, 2),
-      "Henüz seninle paylaşılan plan yok.",
-    );
-    if (user.since) {
-      const count = Math.floor(
-        (Date.parse(today) - Date.parse(user.since)) / 86400000,
-      );
-      panel(grid, "Birlikte geçen günler").append(
-        node("strong", String(Math.max(0, count))),
-      );
-    }
-    list(
-      "Bugün birlikte",
-      soon.filter((p) => p.occurrence === today && p.room),
-      "Bugün ortak planınız yok.",
-    );
-    list(
-      "Yaklaşan dersler ve sınavlar",
-      soon.filter((p) => ["ders", "sinav"].includes(p.kind)).slice(0, 4),
-    );
-    list(
-      "Sıradaki etkinlikler",
-      soon.filter((p) => groups.events.includes(p.kind)).slice(0, 4),
-    );
-    list(
-      "Bekleyen işler",
-      plans
-        .filter(
-          (p) => !p.done && ["odev", "proje", "gorev", "cv"].includes(p.kind),
-        )
-        .sort((a, b) => a.day.localeCompare(b.day))
-        .slice(0, 5),
-    );
-    list(
-      "Önemli günler",
-      plans
-        .filter((p) => p.kind === "ozelgun")
-        .map((p) => ({
-          ...p,
-          title:
-            p.title +
-            " · " +
-            Math.abs(
-              Math.round((Date.parse(today) - Date.parse(p.day)) / 86400000),
-            ) +
-            (p.day < today ? " gün geçti" : " gün kaldı"),
-        })),
-    );
-    list("Tamamlananlar", plans.filter((p) => p.done).slice(0, 5));
-    images(panel(grid, "Son anılar"), photos.slice(0, 3));
+    const agenda=soon.filter(p=>!p.done).slice(0,6);
+    list("Sıradaki planlar",agenda,"Takviminiz açık. Aklınızdaki ilk planı ekleyebilirsiniz.");
+    if(user.since)panel(grid,"Birlikte geçen günler").append(node("strong",String(Math.max(0,Math.floor((Date.parse(today)-Date.parse(user.since))/86400000)))));
     return;
   }
   if (groups[view]) {
     const rows = plans
       .filter((p) => groups[view].includes(p.kind))
       .sort((a, b) => a.day.localeCompare(b.day));
-    for (const kind of groups[view]) {
-      const box = list(
-        extra[kind] ||
-          { ders: "Dersler", sinav: "Sınavlar", odev: "Ödevler" }[kind],
-        rows.filter((p) => p.kind === kind),
-      );
-      if (kind === "ders")
-        for (const name of new Set(
-          rows.filter((p) => p.course).map((p) => p.course),
-        )) {
-          const link = node("button", name);
-          link.onclick = () =>
-            courseDetail(
-              name,
-              rows.filter((p) => p.course === name),
-            );
-          box.append(link);
-        }
-      const btn = node("button", "+ Ekle");
-      btn.onclick = () => add(kind);
-      box.append(btn);
+    if(!rows.length)grid.append(node("p","Burada henüz plan yok.","emptyText"));
+    const grouped=new Map();
+    for(const plan of rows){
+      const title=plan.activity || extra[plan.kind] || ({ders:"Dersler",sinav:"Sınavlar",odev:"Ödevler",ortak:"Ortak planlar"})[plan.kind];
+      if(!grouped.has(title))grouped.set(title,[]);
+      grouped.get(title).push(plan);
+    }
+    for(const [title,entries] of grouped)list(title,entries);
+    if(view==="academic"){
+      const courses=[...new Set(rows.map(p=>p.course).filter(Boolean))];
+      if(courses.length){const box=panel(grid,"Ders dosyaları");for(const name of courses){const link=node("button",name);link.onclick=()=>courseDetail(name,rows.filter(p=>p.course===name));box.append(link)}}
     }
     return;
   }

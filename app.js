@@ -96,7 +96,7 @@ function chosen() {
     .filter(
       (p) =>
         (!$("search").value ||
-          (p.title + " " + p.notes + " " + (p.course || ""))
+          (p.title + " " + p.notes + " " + (p.course || "") + " " + (p.activity || ""))
             .toLocaleLowerCase("tr")
             .includes($("search").value.toLocaleLowerCase("tr"))) &&
         (!$("kindFilter").value || p.kind === $("kindFilter").value),
@@ -124,7 +124,7 @@ function item(i) {
       "",
       [
         i.start ? i.start + (i.end ? "–" + i.end : "") : "Tüm gün",
-        labels[i.kind],
+        i.activity || labels[i.kind],
         i.done ? "Tamamlandı" : i.stage,
         i.room ? (own(i) ? "Ortak · Benim" : "Ortak") : "Özel",
         i.repeat === "weekly" ? "Haftalık" : "",
@@ -158,7 +158,12 @@ function day(d, compact = false) {
   return a;
 }
 function render() {
-  $("ideas").hidden=view!=="home" && view!=="events";
+  const calendar = !sections[view];
+  document.body.dataset.page=view;
+  document.querySelector(".searchbar").hidden=!calendar;
+  document.querySelector(".toolbar").hidden=!calendar;
+  $("memoryHero").hidden=view!=="home" || !photos.length;
+  $("add").hidden=["gallery","alerts","profile"].includes(view);
   if (!state) return;
   const u = state.user,
     today = dateKey(new Date());
@@ -170,11 +175,6 @@ function render() {
   $("revoke").hidden = !u.pending;
   $("join").hidden = u.pending;
   $("paired").hidden = !u.paired;
-  $("statToday").textContent = occurrences(state.items, today).length;
-  $("statTasks").textContent = state.items.filter(
-    (i) => own(i) && task(i) && !i.done,
-  ).length;
-  $("statShared").textContent = state.items.filter((i) => i.room).length;
   const c = $("content");
   document
     .querySelectorAll("[data-module]")
@@ -196,7 +196,7 @@ function render() {
     document.querySelector(".dates").hidden = true;
     renderLife({
       view,
-      plans: chosen(),
+      plans: state.items,
       all: state.items,
       user: u,
       photos,
@@ -282,7 +282,8 @@ function edit(day, plan = null) {
   $("editTitle").textContent = plan ? "Plan ayrıntısı" : "Yeni plan";
   form.elements.day.value = plan?.day ?? day;
   form.elements.kind.value =
-    plan?.kind ?? (view === "tasks" ? "gorev" : "kisisel");
+    plan?.kind ?? ({tasks:"gorev",academic:"ders",career:"freelance",events:"ortak"}[view] || "kisisel");
+  $("activityTypes").replaceChildren(...[...new Set(state.items.map(p=>p.activity).filter(Boolean))].sort().map(a=>new Option(a,a)));
   if (plan) {
     for (const name of [
       "title",
@@ -294,6 +295,7 @@ function edit(day, plan = null) {
       "until",
       "stage",
       "course",
+      "activity",
       "remind",
     ]) {
       if (plan[name] !== undefined) form.elements[name].value = plan[name];
@@ -493,7 +495,7 @@ function clearPhotos() {
   selectedPhoto = null;
   slide=0;$("memoryHero").hidden=true;$("slideImage").removeAttribute("src");delete $("slideImage").dataset.photo;
   sent.clear();
-  $("backdrop").style.backgroundImage = "none";
+
   $("largePhoto").removeAttribute("src");
   for (const id of [
     "uploadDialog",
@@ -522,13 +524,13 @@ function syncPhotos() {
 }
 function paintSlide() {
   const p = photos[slide % photos.length];
-  $("memoryHero").hidden=!p;
+  $("memoryHero").hidden=!p || view!=="home";
   if(!p) return;
   const image=$("slideImage");
   if(image.dataset.photo===p.id)return;
   image.dataset.photo=p.id;image.src=p.image;image.alt=p.album+" albümünden fotoğraf";
   $("slideCaption").textContent=p.album+"  ·  "+(slide%photos.length+1)+" / "+photos.length;
-  $("backdrop").style.backgroundImage='url("'+p.image+'")';
+
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)image.animate([{opacity:.75},{opacity:1}],{duration:450});
 
 }
@@ -570,21 +572,6 @@ function setupAppearance(){
   apply();palette.onchange=()=>{localStorage.setItem("palette",palette.value);apply()};night.onchange=()=>{localStorage.setItem("appearance",night.checked?"dark":"light");apply()};
   $("theme").onclick=()=>$("appearance").showModal();
 }
-function setupIdeas(){
-  const ideas=[
-    ["🚣","Kürek antrenmanı","ortak","Suya çıkış noktası ve antrenman hedefi:"],
-    ["⛺","Kamp kaçamağı","gezi","Kamp yeri, ekipman ve dönüş planı:"],
-    ["👟","Birlikte koşu","ortak","Başlangıç noktası, mesafe ve tempo:"],
-    ["🎬","Film gecesi","film","Film listemiz ve atıştırmalıklar:"],
-    ["🌲","Doğa yürüyüşü","gezi","Parkur, buluşma noktası ve su molası:"],
-    ["⚙️","Mekatronik atölyesi","proje","Prototip hedefi, parçalar ve test adımları:"]
-  ];
-  for(const [icon,title,kind,notes] of ideas){
-    const b=el("button","idea",icon+"  "+title);
-    b.onclick=()=>{edit(dateKey(new Date()));const f=$("editForm").elements;f.title.value=title;f.kind.value=kind;f.notes.value=notes;if(kind==="proje")f.course.value="Mekatronik";f.day.focus()};
-    $("ideaButtons").append(b);
-  }
-}
 function initLife() {
   const theme = $("theme");
   theme.title = "Açık / koyu görünüm";
@@ -617,7 +604,7 @@ function initLife() {
     $("modules").append(b);
   }
   setupAppearance();
-  setupIdeas();
+
   $("openSlide").onclick = () => {const photo=photos[slide % photos.length]; if(photo) showPhoto(photo)};
   $("slidePrev").onclick = () => {slide=(slide+photos.length-1)%photos.length;paintSlide()};
   $("slideNext").onclick = () => {slide=(slide+1)%photos.length;paintSlide()};
