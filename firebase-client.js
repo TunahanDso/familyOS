@@ -18,8 +18,10 @@ import {
   runTransaction,
   Timestamp,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { validDate } from "./calendar.js";
+import { planKey } from "./plan-import.js";
 
 const emulate =
   import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === "true";
@@ -207,4 +209,22 @@ export function saveProfile({ name, partner, since }) {
     partner,
     since,
   });
+}
+
+/** Import only into the signed-in owner's private calendar. Never trust UID/room from a file. */
+export async function importPrivatePlans(plans, expectedUid) {
+  if (!auth.currentUser || auth.currentUser.uid !== expectedUid) throw new Error("Oturum değişti.");
+  const existing = await getDocsFromServer(query(items(), where("uid","==",expectedUid)));
+  const seen = new Set(existing.docs.map(d => planKey(d.data())));
+  const fresh = plans.filter(p => !seen.has(planKey(p)));
+  const batch = writeBatch(db);
+  for (const p of fresh) {
+    const key = new TextEncoder().encode(JSON.stringify([expectedUid,planKey(p)]));
+    const digest = await crypto.subtle.digest("SHA-256",key);
+    const id = "import_" + Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+    batch.set(doc(items(),id),{...p,uid:expectedUid,room:null,rev:1});
+  }
+  if (!auth.currentUser || auth.currentUser.uid !== expectedUid) throw new Error("Oturum değişti.");
+  if(fresh.length) await batch.commit();
+  return { added:fresh.length, skipped:plans.length-fresh.length };
 }

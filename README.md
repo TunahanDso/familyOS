@@ -39,3 +39,6 @@ Ana sayfa kişisel ve ortak planları, dersleri, önemli günleri ve son anılar
 Anılar bölümünde JPEG olarak küçültülen fotoğraflar Firestore'da sahibine özel tutulur. Fotoğrafı açarak etkin ortak alanla paylaşabilirsiniz. Üretim paketine fotoğraf eklenmez. Açık uygulamada süreli hatırlatıcılar çalışır. Kapalı uygulamada hatırlatılmak için kayıt ayrıntılarından ICS dosyasını cihaz takvimine aktarabilirsiniz. Hatırlatıcının çalışması cihazdaki takvim ve bildirim izinlerine bağlıdır.
 
 Yerel kontrol için `npm run lint`, `npm test`, `npm run test:rules` ve `npm run build` komutlarını kullanın. Mevcut JavaScript modülleri korunmuştur.
+
+## Plan içe aktarma
+Ayarlar → Planları JSON içe aktar. 1–50 plan içeren JSON dosyası seçilir, önizleme onaylanır ve kayıtlar yalnızca oturum açan hesabın kişisel takvimine eklenir. Dosyadaki kimlik ve paylaşım alanları kullanılmaz; aynı kategori, başlık, tarih ve başlangıç saatindeki mevcut planlar atlanır. Ortak paylaşım, kayıt sahibinin daha sonra seçebileceği ayrı bir işlemdir.

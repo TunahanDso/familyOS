@@ -16,6 +16,8 @@ import {
   deleteItem,
 } from "./firebase-client.js";
 import { dateKey, occurrences } from "./calendar.js";
+import { parsePlans } from "./plan-import.js";
+import { importPrivatePlans } from "./firebase-client.js";
 const $ = (id) => document.getElementById(id),
   labels = {
     ders: "Ders",
@@ -458,6 +460,23 @@ $("export").onclick = () => {
   a.download = "ikimiz-planlar.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("importPlans").onchange = (event) => {
+  const input = event.target, file = input.files?.[0];
+  if (!file || !state) return;
+  const uid = state.user.id;
+  input.disabled = true;
+  handle(async () => {
+    try {
+      if(file.size > 300000) throw new Error("Dosya 300 KB sınırını aşıyor.");
+      const plans = parsePlans(await file.text());
+      const preview = plans.map(p => `${p.day} ${p.start || "Tüm gün"} · ${p.title}`).join("\n");
+      if (!confirm(`${plans.length} plan yalnızca kendi takvimine eklenecek.\n\n${preview}\n\nDevam edilsin mi?`)) return;
+      const result = await importPrivatePlans(plans, uid);
+      await refresh();
+      toast(`${result.added} plan eklendi, ${result.skipped} mevcut plan atlandı.`);
+    } finally { input.value = ""; input.disabled = false; }
+  }, "settingsError");
 };
 $("copyKey").onclick = () =>
   handle(async () => {
