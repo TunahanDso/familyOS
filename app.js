@@ -17,6 +17,8 @@ import {
 } from "./firebase-client.js";
 import { dateKey, occurrences } from "./calendar.js";
 import { parsePlans } from "./plan-import.js";
+import { parseTranscript,renderTranscript } from "./transcript.js";
+import { readTranscript,writeTranscript,removeTranscript } from "./firebase-client.js";
 import { importPrivatePlans } from "./firebase-client.js";
 const $ = (id) => document.getElementById(id),
   labels = {
@@ -63,7 +65,7 @@ function showAuth() {
   $("settingsBtn").hidden = true;
   $("content").replaceChildren();
   $("account").textContent = "";
-  for (const id of ["settings", "editor", "keyDialog"])
+  for (const id of ["settings", "editor", "keyDialog", "transcriptDialog"])
     if ($(id).open) $(id).close();
   $("secret").value = "";
 }
@@ -196,6 +198,7 @@ function render() {
       month: "long",
     });
     document.querySelector(".dates").hidden = true;
+    if(view==="academic"){const card=el("section","life-card");card.append(el("h2","","Akademik geçmiş"));const b=el("button","","Kişisel transkript ve AGNO");b.onclick=openTranscript;card.append(b);c.append(card);}
     renderLife({
       view,
       plans: state.items,
@@ -706,3 +709,34 @@ connect()
   });
 
 import "./life.css";
+
+let transcriptRequest=0;
+async function loadTranscriptView(uid){
+  const generation=++transcriptRequest;
+  $("transcriptContent").replaceChildren(el("p","muted","Yükleniyor…"));
+  $("transcriptDelete").hidden=true;
+  const data=await readTranscript(uid);
+  if(generation!==transcriptRequest||state?.user.id!==uid||!$("transcriptDialog").open)return;
+  renderTranscript($("transcriptContent"),data);
+  $("transcriptDelete").hidden=!data;
+}
+function openTranscript(){
+  $("transcriptError").textContent="";
+  $("transcriptDialog").showModal();
+  const uid=state.user.id;
+  handle(()=>loadTranscriptView(uid),"transcriptError");
+}
+$("transcriptDialog").addEventListener("close",()=>{transcriptRequest++;$("transcriptContent").replaceChildren();$("transcriptFile").value="";$("transcriptError").textContent=""});
+$("transcriptFile").onchange=(event)=>{
+  const input=event.target,file=input.files?.[0],uid=state?.user.id;
+  if(!file||!uid)return;
+  input.disabled=true;
+  handle(async()=>{try{
+    if(file.size>250000)throw Error("Dosya çok büyük");
+    const data=parseTranscript(await file.text());
+    if(!confirm("Bu belge kendi hesabına ait mi? Mevcut transkriptin varsa değiştirilecek. Devam edilsin mi?"))return;
+    await writeTranscript(uid,data);
+    if(state?.user.id===uid&&$("transcriptDialog").open)await loadTranscriptView(uid);
+  }finally{input.value="";input.disabled=false}},"transcriptError");
+};
+$("transcriptDelete").onclick=()=>{const uid=state?.user.id;if(uid&&confirm("Kişisel transkript silinsin mi?"))handle(async()=>{await removeTranscript(uid);await loadTranscriptView(uid)},"transcriptError")};

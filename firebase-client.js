@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 import {
   setDoc,
+  deleteDoc,
   collection,
   connectFirestoreEmulator,
   doc,
@@ -22,6 +23,7 @@ import {
 } from "firebase/firestore";
 import { validDate } from "./calendar.js";
 import { planKey } from "./plan-import.js";
+import { parseTranscript } from "./transcript.js";
 
 const emulate =
   import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === "true";
@@ -228,3 +230,17 @@ export async function importPrivatePlans(plans, expectedUid) {
   if(fresh.length) await batch.commit();
   return { added:fresh.length, skipped:plans.length-fresh.length };
 }
+
+function transcriptRef(uid) {
+  if (!auth.currentUser || auth.currentUser.uid !== uid) throw Error("Oturum değişti.");
+  return doc(db,"transcripts",uid);
+}
+export async function readTranscript(uid) {
+  const snap=await getDocFromServer(transcriptRef(uid));
+  return snap.exists()?parseTranscript(snap.data().payload):null;
+}
+export async function writeTranscript(uid,data) {
+  const payload=JSON.stringify(parseTranscript(JSON.stringify(data)));
+  await setDoc(transcriptRef(uid),{payload});
+}
+export function removeTranscript(uid){return deleteDoc(transcriptRef(uid))}

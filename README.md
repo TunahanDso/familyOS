@@ -42,3 +42,6 @@ Yerel kontrol için `npm run lint`, `npm test`, `npm run test:rules` ve `npm run
 
 ## Plan içe aktarma
 Ayarlar → Planları JSON içe aktar. 1–50 plan içeren JSON dosyası seçilir, önizleme onaylanır ve kayıtlar yalnızca oturum açan hesabın kişisel takvimine eklenir. Dosyadaki kimlik ve paylaşım alanları kullanılmaz; aynı kategori, başlık, tarih ve başlangıç saatindeki mevcut planlar atlanır. Ortak paylaşım, kayıt sahibinin daha sonra seçebileceği ayrı bir işlemdir.
+
+## Kişisel transkript
+Akademi → Kişisel transkript ve AGNO. `familyos.transcript` sürüm 1 JSON belgesi içe aktarılır. Dönemler, tüm ders denemeleri, resmî AGNO ve kredi, hesaplanan AKTS gösterilir. Belge sadece hesap sahibinin `transcripts/{uid}` kaydında saklanır; ortak alana açılmaz. Kimlik, barkod ve öğrenci numarası saklanmaz. Canlıya geçişte hem Hosting hem Firestore kuralları yayınlanmalıdır.

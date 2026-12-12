@@ -83,6 +83,14 @@
         </div>
       </section>
     </main>
+    <dialog id="transcriptDialog">
+      <div class="dialogHead"><h2>Kişisel transkript</h2><button data-close="transcriptDialog">Kapat</button></div>
+      <p class="muted">Bu bilgiler yalnızca kendi hesabında görünür. Kimlik ve belge doğrulama numaraları kaydedilmez.</p>
+      <label>Transkript JSON dosyası<input id="transcriptFile" type="file" accept=".json,application/json"></label>
+      <p id="transcriptError" role="alert" class="error"></p>
+      <div id="transcriptContent"></div>
+      <button id="transcriptDelete" class="danger" hidden>Transkripti sil</button>
+    </dialog>
     <dialog id="courseDialog">
       <h2 id="courseName"></h2>
       <div id="coursePlans"></div>
